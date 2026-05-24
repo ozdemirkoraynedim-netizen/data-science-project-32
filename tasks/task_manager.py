@@ -1,0 +1,367 @@
+"""
+DS-32 — Pima Indians Diabetes Diagnosis (KNN + Threshold Tuning)
+
+Bir sağlık merkezinde data scientist olarak çalışıyorsun. Hastalardan
+toplanmış medikal ölçümlere bakarak diyabet riski tahmin eden bir model
+kuracaksın. Yanlış negatif (hasta olduğu halde "sağlıklı" demek) çok
+tehlikeli — bu yüzden sadece accuracy değil **recall** de kritik.
+
+Her fonksiyonun pass kısmını doldur. Testleri çalıştır, hepsi geçene kadar
+iterate et: `python watch.py` veya `pytest tests/test_question.py -v`
+"""
+
+
+# 1. Veri setini yükle
+def load_diabetes_data(path='data/diabetes.csv'):
+    """
+    data/diabetes.csv dosyasını pandas DataFrame olarak yükle.
+
+    Args:
+        path: csv dosyasının yolu (default: 'data/diabetes.csv')
+
+    Returns:
+        pd.DataFrame: 768 satır × 9 sütun
+            Sütunlar: Pregnancies, Glucose, BloodPressure, SkinThickness,
+                      Insulin, BMI, DiabetesPedigreeFunction, Age, Outcome
+
+    İpucu: pd.read_csv(path) yeterli.
+    """
+    pass
+
+
+# 2. Veriyi keşfet
+def explore_data(df):
+    """
+    Veri seti hakkında özet istatistikler hesapla.
+
+    Args:
+        df: load_diabetes_data'dan dönen DataFrame
+
+    Returns:
+        dict: {
+            'shape': (768, 9),
+            'class_distribution': {0: 500, 1: 268},
+            'diabetes_rate': float (0.349... gibi — pozitif sınıf oranı),
+            'zero_counts': {
+                'Glucose': int,
+                'BloodPressure': int,
+                'SkinThickness': int,
+                'Insulin': int,
+                'BMI': int,
+            }
+        }
+
+    İpucu:
+    - df['Outcome'].value_counts().to_dict() → sınıf dağılımı
+    - (df[col] == 0).sum() → her sütundaki sıfır sayısı
+    - diabetes_rate = pozitif / toplam
+    """
+    pass
+
+
+# 3. Sentinel 0'ları NaN'a çevir
+def clean_sentinel_zeros(df):
+    """
+    Glucose, BloodPressure, SkinThickness, Insulin, BMI sütunlarında
+    0 değerleri biyolojik olarak imkansızdır — bunlar aslında EKSİK
+    veridir. 0'ları NaN'a çevir.
+
+    Pregnancies = 0 doğal olabilir (hiç hamile kalmamış kadın),
+    DOKUNMA. Outcome = 0 hedef sınıf (sağlıklı), DOKUNMA.
+
+    Args:
+        df: orijinal DataFrame
+
+    Returns:
+        pd.DataFrame: 0'ları NaN'a çevrilmiş yeni bir DataFrame
+                     (orijinali değiştirme — df.copy() kullan!)
+
+    İpucu:
+    - df_clean = df.copy()
+    - sentinel_cols = ['Glucose', 'BloodPressure', 'SkinThickness', 'Insulin', 'BMI']
+    - df_clean[sentinel_cols] = df_clean[sentinel_cols].replace(0, np.nan)
+    """
+    pass
+
+
+# 4. Eksik değerleri median ile doldur
+def impute_missing(df):
+    """
+    DataFrame'deki NaN değerleri o sütunun median değeri ile doldur.
+
+    Median'ı seçmenin sebebi: medikal veride outlier'lar olabilir
+    (örn. çok yüksek Insulin) ve mean bunlardan etkilenir, median
+    etkilenmez (robust).
+
+    Args:
+        df: clean_sentinel_zeros'tan dönen NaN'lı DataFrame
+
+    Returns:
+        pd.DataFrame: NaN içermeyen DataFrame
+
+    İpucu: df.fillna(df.median()) — her sütunun kendi median'ı kullanılır.
+    """
+    pass
+
+
+# 5. Train / test böl
+def split_data(df):
+    """
+    DataFrame'i feature (X) ve target (y) olarak ayır, sonra train/test
+    böl.
+
+    - y = df['Outcome']
+    - X = diğer 8 sütun
+    - test_size = 0.2 (≈154 örnek test'e gider)
+    - stratify = y (sınıf oranı korunsun)
+    - random_state = 42
+
+    Args:
+        df: temizlenmiş + impute edilmiş DataFrame
+
+    Returns:
+        tuple: (X_train, X_test, y_train, y_test)
+    """
+    pass
+
+
+# 6. KNN Pipeline kur
+def build_knn_pipeline(k=5):
+    """
+    StandardScaler + KNeighborsClassifier'ı tek bir Pipeline içinde birleştir.
+
+    KNN mesafe tabanlı olduğu için scaling ZORUNLU. Pipeline kullanmamız,
+    fit/transform sırasında data leakage olmamasını otomatik garanti eder.
+
+    Args:
+        k: komşu sayısı (default 5)
+
+    Returns:
+        sklearn.pipeline.Pipeline: adımlar
+            [('scaler', StandardScaler()), ('knn', KNeighborsClassifier(n_neighbors=k))]
+    """
+    pass
+
+
+# 7. Modeli eğit
+def train_model(pipeline, X_train, y_train):
+    """
+    Pipeline'ı train datasıyla fit et.
+
+    Returns:
+        sklearn.pipeline.Pipeline: eğitilmiş pipeline
+    """
+    pass
+
+
+# 8. Modeli değerlendir (default threshold = 0.5)
+def evaluate_model(pipeline, X_test, y_test):
+    """
+    Test seti üzerinde tahmin yap ve metrikleri hesapla.
+
+    Returns:
+        dict: {
+            'accuracy': float,
+            'precision': float,
+            'recall': float,
+            'f1': float,
+            'confusion_matrix': np.array (shape (2, 2)),
+        }
+
+    İpucu:
+    - from sklearn.metrics import accuracy_score, precision_score,
+      recall_score, f1_score, confusion_matrix
+    - y_pred = pipeline.predict(X_test)
+    """
+    pass
+
+
+# 9. Cross-validation ile en iyi k'yı bul
+def find_best_k(X_train, y_train, k_values=[3, 5, 7, 9, 11, 15, 21], cv=5):
+    """
+    Her k değeri için yeni bir pipeline kur, cross_val_score ile
+    accuracy'sini ölç, en iyi k'yı dön.
+
+    NOT: Pipeline kullandığımız için scaling CV içinde otomatik doğru
+    şekilde yapılır (her fold'da scaler'ı sadece train kısmıyla fit eder).
+
+    Args:
+        X_train, y_train: training verileri
+        k_values: denenecek k listesi
+        cv: kaç fold (default 5)
+
+    Returns:
+        dict: {
+            'best_k': int,
+            'best_cv_score': float (en iyi k'nın ortalama CV skoru),
+            'all_scores': {k: cv_mean_score, ...}
+        }
+
+    İpucu:
+    - from sklearn.model_selection import cross_val_score
+    - cross_val_score(pipeline, X_train, y_train, cv=cv, scoring='accuracy').mean()
+    """
+    pass
+
+
+# 10. Hedef recall'a ulaşan threshold'u bul
+def find_threshold_for_recall(pipeline, X_test, y_test, target_recall=0.85):
+    """
+    Modelin predict_proba çıktısı üzerinden, en az `target_recall` değerini
+    sağlayan AMA mümkün olduğunca yüksek precision'a sahip threshold'u bul.
+
+    Args:
+        pipeline: eğitilmiş pipeline
+        X_test, y_test: test seti
+        target_recall: hedef minimum recall (default 0.85)
+
+    Returns:
+        dict: {
+            'threshold': float (seçilen eşik),
+            'recall_achieved': float (>= target_recall),
+            'precision_at_threshold': float
+        }
+
+    İpucu:
+    - from sklearn.metrics import precision_recall_curve
+    - y_scores = pipeline.predict_proba(X_test)[:, 1]
+    - precision, recall, thresholds = precision_recall_curve(y_test, y_scores)
+    - Önemli: precision_recall_curve, recall artan threshold ile DÜŞER
+      şeklinde sırasız döner. recall >= target_recall şartını sağlayan
+      indeksler arasından precision'ı en yüksek olanı seç.
+    - thresholds dizisi precision/recall'dan 1 eleman kısa olur (son
+      eleman threshold=∞ için, recall=0, precision=1) — dikkat et.
+    """
+    pass
+
+
+# 11. Özel threshold'da değerlendirme
+def evaluate_at_threshold(pipeline, X_test, y_test, threshold):
+    """
+    Default 0.5 yerine kendi seçtiğin threshold ile metrikleri hesapla.
+
+    Args:
+        pipeline: eğitilmiş pipeline
+        X_test, y_test: test seti
+        threshold: kullanılacak karar eşiği
+
+    Returns:
+        dict: {
+            'accuracy', 'precision', 'recall', 'f1', 'confusion_matrix'
+        }
+
+    İpucu:
+    - y_proba = pipeline.predict_proba(X_test)[:, 1]
+    - y_pred = (y_proba >= threshold).astype(int)
+    """
+    pass
+
+
+# 12. Farklı threshold'ları karşılaştır
+def compare_thresholds(pipeline, X_test, y_test, thresholds=[0.3, 0.4, 0.5, 0.6, 0.7]):
+    """
+    Verilen her threshold için precision/recall/f1 hesapla.
+
+    Returns:
+        list of dict: her eleman:
+            {
+                'threshold': float,
+                'precision': float,
+                'recall': float,
+                'f1': float,
+            }
+        Sıralama: thresholds parametresindeki sırada.
+
+    İpucu: evaluate_at_threshold'u her threshold için çağırabilirsin.
+    """
+    pass
+
+
+# 13. Tek hasta için tahmin + risk seviyesi
+def predict_patient(pipeline, patient_features, threshold=0.5):
+    """
+    Tek bir hasta için tahmin yap ve risk seviyesini sınıflandır.
+
+    Args:
+        pipeline: eğitilmiş pipeline
+        patient_features: tek hasta verisi (dict {col: val} VEYA 1D array/list,
+                          8 feature — Outcome dışındaki sütunlar sıralı)
+        threshold: karar eşiği (default 0.5)
+
+    Returns:
+        dict: {
+            'predicted': 0 veya 1 (int),
+            'probability': float (pozitif sınıf olasılığı),
+            'risk_level': str ('low' / 'medium' / 'high')
+        }
+        Risk seviyeleri:
+            - probability < 0.3 → 'low'
+            - 0.3 <= probability < 0.6 → 'medium'
+            - probability >= 0.6 → 'high'
+
+    İpucu:
+    - patient_features dict ise → pd.DataFrame([patient_features])
+    - list/array ise → np.array(patient_features).reshape(1, -1)
+    - proba = pipeline.predict_proba(X_new)[0, 1]
+    """
+    pass
+
+
+# 14. Cross-validation — recall odaklı
+def cross_validate_model(pipeline, X, y, cv=5):
+    """
+    Pipeline'ı cross-validation ile değerlendir — accuracy değil, RECALL
+    kullan (medikal problem için kritik metrik).
+
+    Returns:
+        dict: {
+            'mean_recall': float,
+            'std_recall': float,
+            'scores': list (her fold'un recall skoru)
+        }
+
+    İpucu:
+    - from sklearn.model_selection import cross_val_score
+    - scores = cross_val_score(pipeline, X, y, cv=cv, scoring='recall')
+    - mean = scores.mean(), std = scores.std()
+    - scores.tolist() ile listeye çevir
+    """
+    pass
+
+
+# 15. Tüm pipeline'ı uçtan uca çalıştır
+def run_pipeline():
+    """
+    Yukarıdaki fonksiyonları birleştirip tam akışı çalıştır:
+    1. Veri yükle
+    2. Sentinel 0'ları temizle + median ile doldur
+    3. Train/test böl
+    4. find_best_k ile en iyi k'yı bul
+    5. En iyi k ile pipeline kur, eğit
+    6. Default threshold'da değerlendir
+    7. find_threshold_for_recall ile recall=0.85 için eşik bul
+    8. O eşikte yeniden değerlendir
+    9. Örnek bir hasta için predict_patient çağır
+
+    Returns:
+        dict: {
+            'best_k': int,
+            'test_accuracy_default': float (threshold=0.5'te),
+            'test_recall_default': float (threshold=0.5'te),
+            'test_recall_optimized': float (yeni threshold'da, >= 0.85),
+            'optimized_threshold': float,
+            'sample_prediction': dict (predict_patient çıktısı),
+        }
+    """
+    pass
+
+
+if __name__ == "__main__":
+    result = run_pipeline()
+    print("📊 Pipeline Sonuçları:")
+    print(f"  Best k             : {result['best_k']}")
+    print(f"  Accuracy (default) : {result['test_accuracy_default']:.2%}")
+    print(f"  Recall (default)   : {result['test_recall_default']:.2%}")
+    print(f"  Recall (optimized) : {result['test_recall_optimized']:.2%}")
+    print(f"  Threshold          : {result['optimized_threshold']:.3f}")
+    print(f"  Sample prediction  : {result['sample_prediction']}")
